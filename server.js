@@ -1,24 +1,10 @@
-
 const express = require('express');
-
 const app = express();
 
 app.use(express.json());
 
-// Database
-const { poolPromise } = require('./config/db');
+app.use('/api', require('./routes/login'));
+app.use('/api', require('./routes/register'));
+app.use('/api', require('./routes/transactions'));
 
-// Routes
-
-const loginRoutes = require('./routes/login');
-const registerRoutes = require('./routes/register');
-
-// Register routes with server
-app.use('/api', loginRoutes);
-app.use('/api', registerRoutes);
-
-app.listen(3000, () => {
-    console.log("Server running on port 3000");
-});
-
-
+app.listen(3000, () => console.log('Server running on port 3000'));

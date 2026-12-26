@@ -1,47 +1,30 @@
+const router = require('express').Router();
+const { poolPromise } = require('../config/db');
 
-const express = require('express');
-
-const router = express.Router();
-
-const { sql, poolPromise } = require('../config/db');
-
-// Register API
 router.post('/register', async (req, res) => {
+    const { name, email, password } = req.body;
 
-    try {
-
-        const name = req.body.name;
-        const email = req.body.email;
-        const password = req.body.password;
-
-        const pool = await poolPromise;
-
-        await pool.request()
-            .input('name', sql.VarChar, name)
-            .input('email', sql.VarChar, email)
-            .input('password', sql.VarChar, password)
-            .query(`
-                INSERT INTO Users (Name, Email, Password)
-                VALUES (@name, @email, @password)
-            `);
-            
-
-        res.json({
-            success: true,
-            message: "User Registered Successfully"
-        });
-
-    } catch (error) {
-
-        console.log(error);
-
-        res.status(500).json({
-            success: false,
-            message: "Registration Failed"
-        });
-
+    if (!name || !email || !password) {
+        return res.json({ success: false, message: 'fill all fields' });
     }
 
+    try {
+        const pool = await poolPromise;
+
+        const result = await pool.query`
+            INSERT INTO Users (Name, Email, Password)
+            SELECT ${name}, ${email}, ${password}
+            WHERE NOT EXISTS (SELECT 1 FROM Users WHERE Email = ${email})`;
+
+        if (result.rowsAffected[0] > 0) {
+            res.json({ success: true, message: 'User Registered Successfully' });
+        } else {
+            res.json({ success: false, message: 'Email already registered' });
+        }
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ success: false, message: 'Registration Failed' });
+    }
 });
 
 module.exports = router;

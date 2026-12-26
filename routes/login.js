@@ -1,58 +1,26 @@
+const router = require('express').Router();
+const { poolPromise } = require('../config/db');
 
-const express = require('express');
-
-const router = express.Router();
-
-const { sql, poolPromise } = require('../config/db');
-
-// Login API
 router.post('/login', async (req, res) => {
-
     try {
-
-        const email = req.body.email;
-        const password = req.body.password;
-
+        const { email, password } = req.body;
         const pool = await poolPromise;
 
-        const result = await pool.request()
-            .input('email', sql.VarChar, email)
-            .input('password', sql.VarChar, password)
-            .query(`
-                SELECT * FROM Users
-                WHERE Email = @email
-                AND Password = @password
-            `);
+        const result = await pool.query`
+            SELECT UserID, Name, Email FROM Users
+            WHERE Email = ${email} AND Password = ${password}`;
 
-        if (result.recordset.length > 0) {
+        const user = result.recordset[0];
 
-            res.json({
-                success: true,
-                message: "Login Successful",
-                user: result.recordset[0]
-            });
-
+        if (user) {
+            res.json({ success: true, message: 'Login Successful', user });
         } else {
-
-            res.json({
-                success: false,
-                message: "Invalid Email or Password"
-            });
-
+            res.json({ success: false, message: 'Invalid Email or Password' });
         }
-
     } catch (error) {
-
         console.log(error);
-
-        res.status(500).json({
-            success: false,
-            message: "Server Error"
-        });
-
+        res.status(500).json({ success: false, message: 'Server Error' });
     }
-
 });
-
 
 module.exports = router;
